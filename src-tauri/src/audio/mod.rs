@@ -1,5 +1,7 @@
 pub mod devices;
 pub mod virtual_device;
+pub mod mixer;
+pub use mixer::MixerState;
 
 pub use devices::{AudioDevice, find_input_device, find_output_device, list_input_devices, list_output_devices};
 pub use virtual_device::{
