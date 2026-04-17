@@ -56,7 +56,8 @@ mod tests {
         let path = std::env::temp_dir().join("test_soundboard.wav");
         write_minimal_wav(path.to_str().unwrap());
         let result = decode_file(path.to_str().unwrap(), 44100, 1);
-        assert!(result.is_ok(), "decode failed: {:?}", result.err());
+        let samples = result.expect("decode failed");
+        assert!(!samples.is_empty(), "decoded Vec<f32> should not be empty");
         std::fs::remove_file(path).ok();
     }
 }
