@@ -8,14 +8,24 @@ export default function ButtonGrid({ page }: { page: Page }) {
   const { refreshConfig } = useStore();
 
   const addButton = async () => {
-    const file = await open({
-      multiple: false,
-      filters: [{ name: 'Audio', extensions: ['mp3', 'ogg', 'wav', 'flac'] }],
-    });
-    if (!file || typeof file !== 'string') return;
-    const label = file.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, '') ?? 'Sound';
-    await api.addButton(page.id, label, file);
-    await refreshConfig();
+    try {
+      const file = await open({
+        multiple: false,
+        filters: [{ name: 'Audio', extensions: ['mp3', 'ogg', 'wav', 'flac'] }],
+      });
+      if (file == null) return;
+      const path = typeof file === 'string' ? file : file[0];
+      if (!path) return;
+      const label =
+        path
+          .split(/[\\/]/)
+          .pop()
+          ?.replace(/\.[^.]+$/, '') ?? 'Sound';
+      await api.addButton(page.id, label, path);
+      await refreshConfig();
+    } catch (err) {
+      alert(`Failed to add sound: ${err}`);
+    }
   };
 
   return (
@@ -35,7 +45,7 @@ export default function ButtonGrid({ page }: { page: Page }) {
           cursor: 'pointer',
           fontSize: 28,
         }}
-        title="Add sound"
+        title='Add sound'
       >
         +
       </button>

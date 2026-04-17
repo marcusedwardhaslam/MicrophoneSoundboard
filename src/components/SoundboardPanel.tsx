@@ -11,8 +11,11 @@ export default function SoundboardPanel() {
   const activePage = config.pages.find((p) => p.id === activePageId) ?? config.pages[0];
 
   const addPage = async () => {
+    const prevIds = new Set(config.pages.map(p => p.id));
     await api.addPage('New Page');
     await refreshConfig();
+    const newPage = useStore.getState().config?.pages.find(p => !prevIds.has(p.id));
+    if (newPage) setActivePageId(newPage.id);
   };
 
   const renamePage = async (pageId: string, name: string) => {
@@ -22,8 +25,8 @@ export default function SoundboardPanel() {
 
   const deletePage = async (pageId: string) => {
     if (config.pages.length <= 1) return;
-    await api.deletePage(pageId);
     const remaining = config.pages.find((p) => p.id !== pageId);
+    await api.deletePage(pageId);
     await refreshConfig();
     if (remaining) setActivePageId(remaining.id);
   };

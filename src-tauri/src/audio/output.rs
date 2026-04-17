@@ -1,12 +1,12 @@
+use crate::audio::mixer::{AtomicF32, SoundPlayer};
 use cpal::{
     traits::{DeviceTrait, StreamTrait},
     Stream, StreamConfig,
 };
 use std::sync::{
-    Arc, Mutex,
     atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
 };
-use crate::audio::mixer::{AtomicF32, SoundPlayer};
 
 pub fn build_output_stream(
     device: &cpal::Device,
@@ -18,8 +18,11 @@ pub fn build_output_stream(
     duck_factor: AtomicF32,
     master_level: AtomicF32,
     mic_muted: Arc<AtomicBool>,
+    in_channels: u16,
 ) -> Result<Stream, String> {
     let err_fn = |err| eprintln!("output stream error: {err}");
+    let out_channels = config.channels as usize;
+    let in_ch = in_channels as usize;
 
     let stream = device
         .build_output_stream(
@@ -30,37 +33,51 @@ pub fn build_output_stream(
                 let master = master_level.load();
                 let playing = is_playing.load(Ordering::Relaxed);
                 let muted = mic_muted.load(Ordering::Relaxed);
-                let effective_mic = if muted { 0.0 } else { ml * if playing { df } else { 1.0 } };
+                let effective_mic = if muted {
+                    0.0
+                } else {
+                    ml * if playing { df } else { 1.0 }
+                };
 
                 let mut consumer = mic_consumer.try_lock();
                 let mut sound = active_sound.try_lock();
 
                 let mut sound_finished = false;
 
-                for sample in data.iter_mut() {
-                    let mic_sample = if let Ok(ref mut cons) = consumer {
-                        cons.pop().unwrap_or(0.0)
+                // Iterate per output frame so we consume exactly in_ch mic samples
+                // per frame regardless of how many output channels there are.
+                for frame in data.chunks_mut(out_channels) {
+                    // Average in_ch input samples into a single mono mic value.
+                    let mic_mono = if let Ok(ref mut cons) = consumer {
+                        let mut sum = 0.0f32;
+                        for _ in 0..in_ch {
+                            sum += cons.pop().unwrap_or(0.0);
+                        }
+                        sum / in_ch as f32
                     } else {
                         0.0
                     };
 
-                    let sound_sample = if let Ok(ref mut s) = sound {
-                        if let Some(ref mut player) = **s {
-                            match player.next_sample() {
-                                Some(v) => v,
-                                None => {
-                                    sound_finished = true;
-                                    0.0
+                    // Apply mic and sound to every channel of this output frame.
+                    for ch_sample in frame.iter_mut() {
+                        let sound_sample = if let Ok(ref mut s) = sound {
+                            if let Some(ref mut player) = **s {
+                                match player.next_sample() {
+                                    Some(v) => v,
+                                    None => {
+                                        sound_finished = true;
+                                        0.0
+                                    }
                                 }
+                            } else {
+                                0.0
                             }
                         } else {
                             0.0
-                        }
-                    } else {
-                        0.0
-                    };
+                        };
 
-                    *sample = (mic_sample * effective_mic + sound_sample) * master;
+                        *ch_sample = (mic_mono * effective_mic + sound_sample) * master;
+                    }
                 }
 
                 if sound_finished {

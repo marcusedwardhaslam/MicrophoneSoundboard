@@ -47,16 +47,22 @@ impl AudioEngine {
                 let input_device = if input_name.is_empty() {
                     host.default_input_device()
                 } else {
-                    host.input_devices().ok()
-                        .and_then(|mut d| d.find(|dev| dev.name().ok().as_deref() == Some(&input_name)))
+                    host.input_devices()
+                        .ok()
+                        .and_then(|mut d| {
+                            d.find(|dev| dev.name().ok().as_deref() == Some(&input_name))
+                        })
                         .or_else(|| host.default_input_device())
                 };
 
                 let output_device = if output_name.is_empty() {
                     host.default_output_device()
                 } else {
-                    host.output_devices().ok()
-                        .and_then(|mut d| d.find(|dev| dev.name().ok().as_deref() == Some(&output_name)))
+                    host.output_devices()
+                        .ok()
+                        .and_then(|mut d| {
+                            d.find(|dev| dev.name().ok().as_deref() == Some(&output_name))
+                        })
                         .or_else(|| host.default_output_device())
                 };
 
@@ -79,11 +85,8 @@ impl AudioEngine {
                             buffer_size: cpal::BufferSize::Default,
                         });
 
-                    let _input_stream = build_input_stream(
-                        in_dev,
-                        &in_config,
-                        mixer.mic_producer.clone(),
-                    ).ok();
+                    let _input_stream =
+                        build_input_stream(in_dev, &in_config, mixer.mic_producer.clone()).ok();
 
                     let _output_stream = build_output_stream(
                         out_dev,
@@ -95,7 +98,9 @@ impl AudioEngine {
                         mixer.duck_factor.clone(),
                         mixer.master_level.clone(),
                         mixer.mic_muted.clone(),
-                    ).ok();
+                        in_config.channels,
+                    )
+                    .ok();
 
                     let out_sr = out_config.sample_rate.0;
                     let out_ch = out_config.channels;
@@ -113,7 +118,8 @@ impl AudioEngine {
                                 if watcher_stop.load(std::sync::atomic::Ordering::Relaxed) {
                                     break;
                                 }
-                                let now_playing = watcher_is_playing.load(std::sync::atomic::Ordering::Relaxed);
+                                let now_playing =
+                                    watcher_is_playing.load(std::sync::atomic::Ordering::Relaxed);
                                 if was_playing && !now_playing {
                                     watcher_app.emit("sound-stopped", ()).ok();
                                 }
@@ -131,7 +137,9 @@ impl AudioEngine {
                                         let player = SoundPlayer::new(samples, volume);
                                         let mut sound = mixer.active_sound.lock().unwrap();
                                         *sound = Some(player);
-                                        mixer.is_playing.store(true, std::sync::atomic::Ordering::Relaxed);
+                                        mixer
+                                            .is_playing
+                                            .store(true, std::sync::atomic::Ordering::Relaxed);
                                         app.emit("sound-started", &file_path).ok();
                                     }
                                     Err(e) => eprintln!("decode error: {e}"),
@@ -141,7 +149,9 @@ impl AudioEngine {
                             AudioCommand::SetDuckFactor(v) => mixer.duck_factor.store(v),
                             AudioCommand::SetMasterLevel(v) => mixer.master_level.store(v),
                             AudioCommand::SetMicMuted(v) => {
-                                mixer.mic_muted.store(v, std::sync::atomic::Ordering::Relaxed);
+                                mixer
+                                    .mic_muted
+                                    .store(v, std::sync::atomic::Ordering::Relaxed);
                             }
                             AudioCommand::SetInputDevice(_) | AudioCommand::SetOutputDevice(_) => {
                                 eprintln!("Device change requires app restart to take effect");
@@ -155,7 +165,9 @@ impl AudioEngine {
                 } else {
                     eprintln!("Audio engine: could not open input or output device.");
                     for cmd in rx {
-                        if matches!(cmd, AudioCommand::Stop) { break; }
+                        if matches!(cmd, AudioCommand::Stop) {
+                            break;
+                        }
                     }
                 }
             })

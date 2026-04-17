@@ -18,11 +18,12 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let handle = app.handle().clone();
+            let handle: tauri::AppHandle = app.handle().clone();
             app.manage(AppState::new(handle.clone()));
 
             // System tray
-            let show = tauri::menu::MenuItem::with_id(app, "show", "Show Window", true, None::<&str>)?;
+            let show =
+                tauri::menu::MenuItem::with_id(app, "show", "Show Window", true, None::<&str>)?;
             let mute = tauri::menu::MenuItem::with_id(app, "mute", "Mute Mic", true, None::<&str>)?;
             let quit = tauri::menu::MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = tauri::menu::Menu::with_items(app, &[&show, &mute, &quit])?;
@@ -38,7 +39,9 @@ pub fn run() {
                     }
                     "mute" => {
                         let state = app.state::<AppState>();
-                        state.audio.send(crate::audio::AudioCommand::SetMicMuted(true));
+                        state
+                            .audio
+                            .send(crate::audio::AudioCommand::SetMicMuted(true));
                     }
                     "quit" => app.exit(0),
                     _ => {}

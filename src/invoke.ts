@@ -10,22 +10,18 @@ export const api = {
   setMicLevel: (level: number) => invoke<void>('set_mic_level', { level }),
   setDuckFactor: (factor: number) => invoke<void>('set_duck_factor', { factor }),
   setMasterLevel: (level: number) => invoke<void>('set_master_level', { level }),
-  triggerSound: (filePath: string, volume: number) =>
-    invoke<void>('trigger_sound', { file_path: filePath, volume }),
+  triggerSound: (filePath: string, volume: number) => invoke<void>('trigger_sound', { filePath, volume }),
   setMicMuted: (muted: boolean) => invoke<void>('set_mic_muted', { muted }),
   addPage: (name: string) => invoke<void>('add_page', { name }),
-  renamePage: (pageId: string, name: string) =>
-    invoke<void>('rename_page', { page_id: pageId, name }),
-  deletePage: (pageId: string) => invoke<void>('delete_page', { page_id: pageId }),
+  renamePage: (pageId: string, name: string) => invoke<void>('rename_page', { pageId, name }),
+  deletePage: (pageId: string) => invoke<void>('delete_page', { pageId }),
   addButton: (pageId: string, label: string, filePath: string) =>
-    invoke<void>('add_button', { page_id: pageId, label, file_path: filePath }),
-  updateButton: (pageId: string, button: Button) =>
-    invoke<void>('update_button', { page_id: pageId, button }),
-  deleteButton: (pageId: string, buttonId: string) =>
-    invoke<void>('delete_button', { page_id: pageId, button_id: buttonId }),
+    invoke<void>('add_button', { pageId, label, filePath }),
+  updateButton: (pageId: string, button: Button) => invoke<void>('update_button', { pageId, button }),
+  deleteButton: (pageId: string, buttonId: string) => invoke<void>('delete_button', { pageId, buttonId }),
   checkVirtualDevice: () => invoke<boolean>('check_virtual_device'),
   setupLinuxDevice: () => invoke<void>('setup_linux_device'),
   registerHotkey: (hotkey: string, filePath: string, volume: number) =>
-    invoke<void>('register_hotkey', { hotkey, file_path: filePath, volume }),
+    invoke<void>('register_hotkey', { hotkey, filePath, volume }),
   unregisterHotkey: (hotkey: string) => invoke<void>('unregister_hotkey', { hotkey }),
 };

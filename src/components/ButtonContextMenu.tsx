@@ -49,7 +49,10 @@ export default function ButtonContextMenu({
       multiple: false,
       filters: [{ name: 'Audio', extensions: ['mp3', 'ogg', 'wav', 'flac'] }],
     });
-    if (file && typeof file === 'string') onReassign(file);
+    if (file != null) {
+      const path = typeof file === 'string' ? file : file[0];
+      if (path) onReassign(path);
+    }
     onClose();
   };
 
