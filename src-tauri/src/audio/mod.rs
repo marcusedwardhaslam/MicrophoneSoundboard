@@ -6,5 +6,5 @@ pub use mixer::MixerState;
 pub use devices::{AudioDevice, find_input_device, find_output_device, list_input_devices, list_output_devices};
 pub use virtual_device::{
     VirtualDeviceStatus, check_virtual_device_installed,
-    detect_virtual_output_device, setup_linux_virtual_device,
+    detect_virtual_input_device, detect_virtual_output_device, setup_linux_virtual_device,
 };
