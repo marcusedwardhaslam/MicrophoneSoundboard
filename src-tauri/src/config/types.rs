@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Config {
     pub selected_input_device: String,
     pub selected_output_device: String,
@@ -12,6 +13,7 @@ pub struct Config {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Page {
     pub id: String,
     pub name: String,
@@ -19,6 +21,7 @@ pub struct Page {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Button {
     pub id: String,
     pub label: String,
@@ -41,6 +44,18 @@ impl Default for Config {
                 buttons: vec![],
             }],
         }
+    }
+}
+
+impl Default for Page {
+    fn default() -> Self {
+        Page::new("")
+    }
+}
+
+impl Default for Button {
+    fn default() -> Self {
+        Button::new("", "")
     }
 }
 
