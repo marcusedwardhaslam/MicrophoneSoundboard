@@ -20,6 +20,16 @@ export default function App() {
     }
   }, [setupDone]);
 
+  // Register existing hotkeys whenever config changes
+  useEffect(() => {
+    if (!config) return;
+    config.pages.flatMap((p) => p.buttons).forEach((b) => {
+      if (b.hotkey) {
+        api.registerHotkey(b.hotkey, b.file_path, b.volume).catch(console.error);
+      }
+    });
+  }, [config?.pages]);
+
   useEffect(() => {
     const unlistenStart = listen<string>('sound-started', (event) => {
       const filePath = event.payload;

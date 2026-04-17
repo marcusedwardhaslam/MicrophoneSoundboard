@@ -1,4 +1,5 @@
 use tauri::State;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use crate::state::AppState;
 use crate::config::{Button, Page};
 use crate::audio::{AudioDevice, list_input_devices, list_output_devices};
@@ -144,4 +145,34 @@ pub fn trigger_sound(state: State<AppState>, file_path: String, volume: f32) {
 #[tauri::command]
 pub fn set_mic_muted(state: State<AppState>, muted: bool) {
     state.audio.send(AudioCommand::SetMicMuted(muted));
+}
+
+#[tauri::command]
+pub fn register_hotkey(
+    app: tauri::AppHandle,
+    hotkey: String,
+    file_path: String,
+    volume: f32,
+    state: State<AppState>,
+) -> Result<(), String> {
+    let audio_sender = state.audio.sender.clone();
+    app.global_shortcut()
+        .on_shortcut(hotkey.as_str(), move |_app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                audio_sender
+                    .send(AudioCommand::TriggerSound {
+                        file_path: file_path.clone(),
+                        volume,
+                    })
+                    .ok();
+            }
+        })
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn unregister_hotkey(app: tauri::AppHandle, hotkey: String) -> Result<(), String> {
+    app.global_shortcut()
+        .unregister(hotkey.as_str())
+        .map_err(|e| e.to_string())
 }

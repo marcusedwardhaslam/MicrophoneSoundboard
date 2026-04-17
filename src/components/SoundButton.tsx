@@ -71,7 +71,11 @@ export default function SoundButton({ button, pageId }: Props) {
           onRename={(label) => update({ label })}
           onReassign={(file_path) => update({ file_path })}
           onSetVolume={(volume) => update({ volume })}
-          onSetHotkey={(hotkey) => update({ hotkey })}
+          onSetHotkey={async (hotkey) => {
+            if (button.hotkey) await api.unregisterHotkey(button.hotkey).catch(() => {});
+            await update({ hotkey });
+            if (hotkey) await api.registerHotkey(hotkey, button.file_path, button.volume).catch(console.error);
+          }}
         />
       )}
     </>
