@@ -33,6 +33,8 @@ pub fn run() {
             commands::set_output_device,
             commands::get_input_devices,
             commands::get_output_devices,
+            commands::check_virtual_device,
+            commands::setup_linux_device,
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

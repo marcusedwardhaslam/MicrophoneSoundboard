@@ -2,6 +2,7 @@ use tauri::State;
 use crate::state::AppState;
 use crate::config::{Button, Page};
 use crate::audio::{AudioDevice, list_input_devices, list_output_devices};
+use crate::audio::{check_virtual_device_installed, setup_linux_virtual_device};
 
 #[tauri::command]
 pub fn get_config(state: State<AppState>) -> crate::config::Config {
@@ -114,4 +115,14 @@ pub fn get_input_devices() -> Vec<AudioDevice> {
 #[tauri::command]
 pub fn get_output_devices() -> Vec<AudioDevice> {
     list_output_devices()
+}
+
+#[tauri::command]
+pub fn check_virtual_device() -> bool {
+    check_virtual_device_installed()
+}
+
+#[tauri::command]
+pub fn setup_linux_device() -> Result<(), String> {
+    setup_linux_virtual_device()
 }
