@@ -1,13 +1,7 @@
 use tauri::State;
 use crate::state::AppState;
 use crate::config::{Button, Page};
-use serde::{Deserialize, Serialize};
-
-#[derive(Serialize, Clone)]
-pub struct AudioDevice {
-    pub name: String,
-    pub is_default: bool,
-}
+use crate::audio::{AudioDevice, list_input_devices, list_output_devices};
 
 #[tauri::command]
 pub fn get_config(state: State<AppState>) -> crate::config::Config {
@@ -110,4 +104,14 @@ pub fn set_output_device(state: State<AppState>, name: String) {
     config.selected_output_device = name;
     drop(config);
     state.save_config();
+}
+
+#[tauri::command]
+pub fn get_input_devices() -> Vec<AudioDevice> {
+    list_input_devices()
+}
+
+#[tauri::command]
+pub fn get_output_devices() -> Vec<AudioDevice> {
+    list_output_devices()
 }

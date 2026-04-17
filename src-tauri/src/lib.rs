@@ -31,6 +31,8 @@ pub fn run() {
             commands::set_master_level,
             commands::set_input_device,
             commands::set_output_device,
+            commands::get_input_devices,
+            commands::get_output_devices,
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
