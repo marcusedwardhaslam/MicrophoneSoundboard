@@ -101,6 +101,8 @@ impl AudioEngine {
                     let out_ch = out_config.channels;
 
                     // Watcher thread: emits sound-stopped event when playback ends
+                    let stop_flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
+                    let watcher_stop = stop_flag.clone();
                     let watcher_is_playing = mixer.is_playing.clone();
                     let watcher_app = app.clone();
                     std::thread::Builder::new()
@@ -108,6 +110,9 @@ impl AudioEngine {
                         .spawn(move || {
                             let mut was_playing = false;
                             loop {
+                                if watcher_stop.load(std::sync::atomic::Ordering::Relaxed) {
+                                    break;
+                                }
                                 let now_playing = watcher_is_playing.load(std::sync::atomic::Ordering::Relaxed);
                                 if was_playing && !now_playing {
                                     watcher_app.emit("sound-stopped", ()).ok();
@@ -141,7 +146,10 @@ impl AudioEngine {
                             AudioCommand::SetInputDevice(_) | AudioCommand::SetOutputDevice(_) => {
                                 eprintln!("Device change requires app restart to take effect");
                             }
-                            AudioCommand::Stop => break,
+                            AudioCommand::Stop => {
+                                stop_flag.store(true, std::sync::atomic::Ordering::Relaxed);
+                                break;
+                            }
                         }
                     }
                 } else {
