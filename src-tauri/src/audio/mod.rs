@@ -3,7 +3,9 @@ pub mod virtual_device;
 pub mod mixer;
 pub mod decode;
 pub mod capture;
+pub mod output;
 pub use capture::build_input_stream;
+pub use output::build_output_stream;
 pub use mixer::MixerState;
 pub use decode::decode_file;
 
