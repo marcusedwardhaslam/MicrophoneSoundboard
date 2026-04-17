@@ -1,51 +1,47 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { useEffect, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
+import { useStore } from './store';
+import { api } from './invoke';
+import MainLayout from './components/MainLayout';
+import SetupWizard from './components/SetupWizard';
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+export default function App() {
+  const { loadConfig, loadDevices, setPlayingButtonId, config } = useStore();
+  const [setupDone, setSetupDone] = useState<boolean | null>(null);
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+  useEffect(() => {
+    api.checkVirtualDevice().then((ok) => setSetupDone(ok));
+  }, []);
 
-  return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+  useEffect(() => {
+    if (setupDone) {
+      loadConfig();
+      loadDevices();
+    }
+  }, [setupDone]);
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+  useEffect(() => {
+    const unlistenStart = listen<string>('sound-started', (event) => {
+      const filePath = event.payload;
+      const found = config?.pages
+        .flatMap((p) => p.buttons)
+        .find((b) => b.file_path === filePath);
+      setPlayingButtonId(found?.id ?? null);
+    });
 
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
-  );
+    const unlistenStop = listen('sound-stopped', () => {
+      setPlayingButtonId(null);
+    });
+
+    return () => {
+      unlistenStart.then((f) => f());
+      unlistenStop.then((f) => f());
+    };
+  }, [config]);
+
+  if (setupDone === null) return null;
+  if (!setupDone) return <SetupWizard onComplete={() => setSetupDone(true)} />;
+  if (!config) return <div style={{ padding: 24 }}>Loading...</div>;
+
+  return <MainLayout />;
 }
-
-export default App;
