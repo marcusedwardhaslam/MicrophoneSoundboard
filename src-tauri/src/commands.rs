@@ -1,0 +1,113 @@
+use tauri::State;
+use crate::state::AppState;
+use crate::config::{Button, Page};
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Clone)]
+pub struct AudioDevice {
+    pub name: String,
+    pub is_default: bool,
+}
+
+#[tauri::command]
+pub fn get_config(state: State<AppState>) -> crate::config::Config {
+    state.config.lock().unwrap().clone()
+}
+
+#[tauri::command]
+pub fn add_page(state: State<AppState>, name: String) {
+    let mut config = state.config.lock().unwrap();
+    config.pages.push(Page::new(&name));
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn rename_page(state: State<AppState>, page_id: String, name: String) {
+    let mut config = state.config.lock().unwrap();
+    if let Some(page) = config.pages.iter_mut().find(|p| p.id == page_id) {
+        page.name = name;
+    }
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn delete_page(state: State<AppState>, page_id: String) {
+    let mut config = state.config.lock().unwrap();
+    config.pages.retain(|p| p.id != page_id);
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn add_button(state: State<AppState>, page_id: String, label: String, file_path: String) {
+    let mut config = state.config.lock().unwrap();
+    if let Some(page) = config.pages.iter_mut().find(|p| p.id == page_id) {
+        page.buttons.push(Button::new(&label, &file_path));
+    }
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn update_button(state: State<AppState>, page_id: String, button: Button) {
+    let mut config = state.config.lock().unwrap();
+    if let Some(page) = config.pages.iter_mut().find(|p| p.id == page_id) {
+        if let Some(b) = page.buttons.iter_mut().find(|b| b.id == button.id) {
+            *b = button;
+        }
+    }
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn delete_button(state: State<AppState>, page_id: String, button_id: String) {
+    let mut config = state.config.lock().unwrap();
+    if let Some(page) = config.pages.iter_mut().find(|p| p.id == page_id) {
+        page.buttons.retain(|b| b.id != button_id);
+    }
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn set_mic_level(state: State<AppState>, level: f32) {
+    let mut config = state.config.lock().unwrap();
+    config.mic_level = level.clamp(0.0, 1.0);
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn set_duck_factor(state: State<AppState>, factor: f32) {
+    let mut config = state.config.lock().unwrap();
+    config.duck_factor = factor.clamp(0.0, 1.0);
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn set_master_level(state: State<AppState>, level: f32) {
+    let mut config = state.config.lock().unwrap();
+    config.master_level = level.clamp(0.0, 1.0);
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn set_input_device(state: State<AppState>, name: String) {
+    let mut config = state.config.lock().unwrap();
+    config.selected_input_device = name;
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn set_output_device(state: State<AppState>, name: String) {
+    let mut config = state.config.lock().unwrap();
+    config.selected_output_device = name;
+    drop(config);
+    state.save_config();
+}
