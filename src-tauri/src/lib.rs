@@ -17,7 +17,11 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
-        .manage(AppState::new())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            app.manage(AppState::new(handle));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::get_config,
             commands::add_page,
@@ -33,6 +37,8 @@ pub fn run() {
             commands::set_output_device,
             commands::get_input_devices,
             commands::get_output_devices,
+            commands::trigger_sound,
+            commands::set_mic_muted,
             commands::check_virtual_device,
             commands::setup_linux_device,
         ])

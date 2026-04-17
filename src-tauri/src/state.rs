@@ -1,14 +1,19 @@
 use std::sync::Mutex;
+use crate::audio::AudioEngine;
 use crate::config::{self, Config};
 
 pub struct AppState {
     pub config: Mutex<Config>,
+    pub audio: AudioEngine,
 }
 
 impl AppState {
-    pub fn new() -> Self {
+    pub fn new(app: tauri::AppHandle) -> Self {
+        let config = config::load();
+        let audio = AudioEngine::spawn(&config, app);
         AppState {
-            config: Mutex::new(config::load()),
+            config: Mutex::new(config),
+            audio,
         }
     }
 
