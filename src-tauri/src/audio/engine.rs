@@ -7,6 +7,7 @@ use tauri::Emitter;
 
 use crate::audio::{
     build_input_stream, build_output_stream, decode_file,
+    output::build_monitor_stream,
     mixer::{MixerState, SoundPlayer},
 };
 use crate::config::Config;
@@ -17,8 +18,10 @@ pub enum AudioCommand {
     SetMicLevel(f32),
     SetDuckFactor(f32),
     SetMasterLevel(f32),
+    SetMonitorVolume(f32),
     SetInputDevice(String),
     SetOutputDevice(String),
+    SetMonitorDevice(String),
     SetMicMuted(bool),
     Stop,
 }
@@ -34,13 +37,15 @@ impl AudioEngine {
         let mic_level = config.mic_level;
         let duck_factor = config.duck_factor;
         let master_level = config.master_level;
+        let monitor_vol = config.monitor_volume;
         let input_name = config.selected_input_device.clone();
         let output_name = config.selected_output_device.clone();
+        let monitor_name = config.selected_monitor_device.clone();
 
         std::thread::Builder::new()
             .name("audio-engine".to_string())
             .spawn(move || {
-                let mixer = Arc::new(MixerState::new(mic_level, duck_factor, master_level));
+                let mixer = Arc::new(MixerState::new(mic_level, duck_factor, master_level, monitor_vol));
 
                 let host = cpal::default_host();
 
@@ -62,6 +67,18 @@ impl AudioEngine {
                         .ok()
                         .and_then(|mut d| {
                             d.find(|dev| dev.name().ok().as_deref() == Some(&output_name))
+                        })
+                        .or_else(|| host.default_output_device())
+                };
+
+                // Monitor device: user's local speakers/headphones to hear clips
+                let monitor_device = if monitor_name.is_empty() {
+                    host.default_output_device()
+                } else {
+                    host.output_devices()
+                        .ok()
+                        .and_then(|mut d| {
+                            d.find(|dev| dev.name().ok().as_deref() == Some(&monitor_name))
                         })
                         .or_else(|| host.default_output_device())
                 };
@@ -102,6 +119,30 @@ impl AudioEngine {
                     )
                     .ok();
 
+                    // Build monitor stream on user's local speakers
+                    let (_monitor_stream, mon_sr, mon_ch) = if let Some(ref mon_dev) = monitor_device {
+                        let mon_config: StreamConfig = mon_dev
+                            .default_output_config()
+                            .map(|c| c.into())
+                            .unwrap_or_else(|_| StreamConfig {
+                                channels: 2,
+                                sample_rate: cpal::SampleRate(48000),
+                                buffer_size: cpal::BufferSize::Default,
+                            });
+                        let sr = mon_config.sample_rate.0;
+                        let ch = mon_config.channels;
+                        let stream = build_monitor_stream(
+                            mon_dev,
+                            &mon_config,
+                            mixer.monitor_sound.clone(),
+                            mixer.monitor_volume.clone(),
+                        )
+                        .ok();
+                        (stream, sr, ch)
+                    } else {
+                        (None, 0, 0)
+                    };
+
                     let out_sr = out_config.sample_rate.0;
                     let out_ch = out_config.channels;
 
@@ -134,9 +175,19 @@ impl AudioEngine {
                             AudioCommand::TriggerSound { file_path, volume } => {
                                 match decode_file(&file_path, out_sr, out_ch) {
                                     Ok(samples) => {
-                                        let player = SoundPlayer::new(samples, volume);
-                                        let mut sound = mixer.active_sound.lock().unwrap();
-                                        *sound = Some(player);
+                                        let player = SoundPlayer::new(Arc::new(samples), volume);
+                                        {
+                                            let mut sound = mixer.active_sound.lock().unwrap();
+                                            *sound = Some(player);
+                                        }
+                                        // Decode separately for monitor device (may have different sample rate)
+                                        if mon_sr > 0 {
+                                            if let Ok(mon_samples) = decode_file(&file_path, mon_sr, mon_ch) {
+                                                let monitor_player = SoundPlayer::new(Arc::new(mon_samples), volume);
+                                                let mut mon = mixer.monitor_sound.lock().unwrap();
+                                                *mon = Some(monitor_player);
+                                            }
+                                        }
                                         mixer
                                             .is_playing
                                             .store(true, std::sync::atomic::Ordering::Relaxed);
@@ -148,12 +199,15 @@ impl AudioEngine {
                             AudioCommand::SetMicLevel(v) => mixer.mic_level.store(v),
                             AudioCommand::SetDuckFactor(v) => mixer.duck_factor.store(v),
                             AudioCommand::SetMasterLevel(v) => mixer.master_level.store(v),
+                            AudioCommand::SetMonitorVolume(v) => mixer.monitor_volume.store(v),
                             AudioCommand::SetMicMuted(v) => {
                                 mixer
                                     .mic_muted
                                     .store(v, std::sync::atomic::Ordering::Relaxed);
                             }
-                            AudioCommand::SetInputDevice(_) | AudioCommand::SetOutputDevice(_) => {
+                            AudioCommand::SetInputDevice(_)
+                            | AudioCommand::SetOutputDevice(_)
+                            | AudioCommand::SetMonitorDevice(_) => {
                                 eprintln!("Device change requires app restart to take effect");
                             }
                             AudioCommand::Stop => {

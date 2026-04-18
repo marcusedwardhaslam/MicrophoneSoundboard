@@ -1,21 +1,23 @@
-import { useStore } from '../store';
-import { api } from '../invoke';
+import { useStore } from "../store";
+import { api } from "../invoke";
 
 const selectStyle: React.CSSProperties = {
-  background: 'var(--surface2)',
-  color: 'var(--text)',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius)',
-  padding: '4px 8px',
-  fontSize: 13,
-  minWidth: 200,
-  cursor: 'pointer',
+  background: "var(--surface2)",
+  color: "var(--text)",
+  border: "1px solid var(--border)",
+  borderRadius: "var(--radius)",
+  padding: "4px 8px",
+  fontSize: 12,
+  width: "100%",
+  cursor: "pointer",
 };
 
 const labelStyle: React.CSSProperties = {
-  fontSize: 11,
-  color: 'var(--text-dim)',
+  fontSize: 10,
+  color: "var(--text-dim)",
   marginBottom: 2,
+  textTransform: "uppercase",
+  letterSpacing: "0.5px",
 };
 
 export default function Header() {
@@ -34,16 +36,18 @@ export default function Header() {
   };
 
   return (
-    <div style={{
-      display: 'flex',
-      gap: 24,
-      padding: '10px 16px',
-      background: 'var(--surface)',
-      borderBottom: '1px solid var(--border)',
-      alignItems: 'flex-end',
-    }}>
-      <div>
-        <div style={labelStyle}>Microphone (Input)</div>
+    <div
+      style={{
+        display: "flex",
+        gap: 16,
+        padding: "8px 16px",
+        background: "var(--surface)",
+        borderBottom: "1px solid var(--border)",
+        alignItems: "flex-end",
+      }}
+    >
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={labelStyle}>Your Voice (Input Device)</div>
         <select
           style={selectStyle}
           value={config.selected_input_device}
@@ -52,13 +56,14 @@ export default function Header() {
           <option value="">— Select mic —</option>
           {inputDevices.map((d) => (
             <option key={d.name} value={d.name}>
-              {d.name}{d.is_default ? ' (default)' : ''}
+              {d.name}
+              {d.is_default ? " (default)" : ""}
             </option>
           ))}
         </select>
       </div>
-      <div>
-        <div style={labelStyle}>Virtual Output Device</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={labelStyle}>Virtual Output (for voice chat)</div>
         <select
           style={selectStyle}
           value={config.selected_output_device}
@@ -67,7 +72,8 @@ export default function Header() {
           <option value="">— Select virtual device —</option>
           {outputDevices.map((d) => (
             <option key={d.name} value={d.name}>
-              {d.name}{d.is_default ? ' (default)' : ''}
+              {d.name}
+              {d.is_default ? " (default)" : ""}
             </option>
           ))}
         </select>
