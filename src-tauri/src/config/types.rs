@@ -6,9 +6,11 @@ use uuid::Uuid;
 pub struct Config {
     pub selected_input_device: String,
     pub selected_output_device: String,
+    pub selected_monitor_device: String,
     pub mic_level: f32,
     pub duck_factor: f32,
     pub master_level: f32,
+    pub monitor_volume: f32,
     pub pages: Vec<Page>,
 }
 
@@ -35,9 +37,11 @@ impl Default for Config {
         Config {
             selected_input_device: String::new(),
             selected_output_device: String::new(),
+            selected_monitor_device: String::new(),
             mic_level: 0.8,
             duck_factor: 0.2,
             master_level: 1.0,
+            monitor_volume: 0.8,
             pages: vec![Page {
                 id: Uuid::new_v4().to_string(),
                 name: "Page 1".to_string(),

@@ -75,6 +75,8 @@ pub fn run() {
             commands::set_mic_level,
             commands::set_duck_factor,
             commands::set_master_level,
+            commands::set_monitor_volume,
+            commands::set_monitor_device,
             commands::set_input_device,
             commands::set_output_device,
             commands::get_input_devices,

@@ -25,13 +25,13 @@ impl AtomicF32 {
 }
 
 pub struct SoundPlayer {
-    pub samples: Vec<f32>,
+    pub samples: Arc<Vec<f32>>,
     pub position: usize,
     pub volume: f32,
 }
 
 impl SoundPlayer {
-    pub fn new(samples: Vec<f32>, volume: f32) -> Self {
+    pub fn new(samples: Arc<Vec<f32>>, volume: f32) -> Self {
         SoundPlayer { samples, position: 0, volume }
     }
 
@@ -54,25 +54,29 @@ pub struct MixerState {
     pub mic_producer: Arc<std::sync::Mutex<ringbuf::HeapProducer<f32>>>,
     pub mic_consumer: Arc<std::sync::Mutex<ringbuf::HeapConsumer<f32>>>,
     pub active_sound: Arc<std::sync::Mutex<Option<SoundPlayer>>>,
+    pub monitor_sound: Arc<std::sync::Mutex<Option<SoundPlayer>>>,
     pub is_playing: Arc<AtomicBool>,
     pub mic_level: AtomicF32,
     pub duck_factor: AtomicF32,
     pub master_level: AtomicF32,
+    pub monitor_volume: AtomicF32,
     pub mic_muted: Arc<AtomicBool>,
 }
 
 impl MixerState {
-    pub fn new(mic_level: f32, duck_factor: f32, master_level: f32) -> Self {
+    pub fn new(mic_level: f32, duck_factor: f32, master_level: f32, monitor_volume: f32) -> Self {
         let rb = HeapRb::<f32>::new(4096);
         let (producer, consumer) = rb.split();
         MixerState {
             mic_producer: Arc::new(std::sync::Mutex::new(producer)),
             mic_consumer: Arc::new(std::sync::Mutex::new(consumer)),
             active_sound: Arc::new(std::sync::Mutex::new(None)),
+            monitor_sound: Arc::new(std::sync::Mutex::new(None)),
             is_playing: Arc::new(AtomicBool::new(false)),
             mic_level: AtomicF32::new(mic_level),
             duck_factor: AtomicF32::new(duck_factor),
             master_level: AtomicF32::new(master_level),
+            monitor_volume: AtomicF32::new(monitor_volume),
             mic_muted: Arc::new(AtomicBool::new(false)),
         }
     }
@@ -92,7 +96,7 @@ mod tests {
 
     #[test]
     fn sound_player_iterates_samples() {
-        let samples = vec![0.1, 0.2, 0.3];
+        let samples = Arc::new(vec![0.1, 0.2, 0.3]);
         let mut player = SoundPlayer::new(samples, 1.0);
         assert!((player.next_sample().unwrap() - 0.1).abs() < 1e-6);
         assert!((player.next_sample().unwrap() - 0.2).abs() < 1e-6);
@@ -103,13 +107,13 @@ mod tests {
 
     #[test]
     fn sound_player_applies_volume() {
-        let samples = vec![1.0];
+        let samples = Arc::new(vec![1.0]);
         let mut player = SoundPlayer::new(samples, 0.5);
         assert!((player.next_sample().unwrap() - 0.5).abs() < 1e-6);
     }
 
     #[test]
     fn mixer_state_creates_without_panic() {
-        let _ = MixerState::new(0.8, 0.2, 1.0);
+        let _ = MixerState::new(0.8, 0.2, 1.0, 0.8);
     }
 }

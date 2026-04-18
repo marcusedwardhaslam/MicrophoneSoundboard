@@ -100,6 +100,25 @@ pub fn set_master_level(state: State<AppState>, level: f32) {
 }
 
 #[tauri::command]
+pub fn set_monitor_volume(state: State<AppState>, level: f32) {
+    let clamped = level.clamp(0.0, 1.0);
+    state.audio.send(AudioCommand::SetMonitorVolume(clamped));
+    let mut config = state.config.lock().unwrap();
+    config.monitor_volume = clamped;
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
+pub fn set_monitor_device(state: State<AppState>, name: String) {
+    state.audio.send(AudioCommand::SetMonitorDevice(name.clone()));
+    let mut config = state.config.lock().unwrap();
+    config.selected_monitor_device = name;
+    drop(config);
+    state.save_config();
+}
+
+#[tauri::command]
 pub fn set_input_device(state: State<AppState>, name: String) {
     state.audio.send(AudioCommand::SetInputDevice(name.clone()));
     let mut config = state.config.lock().unwrap();

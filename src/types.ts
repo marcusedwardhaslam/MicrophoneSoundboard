@@ -15,9 +15,11 @@ export interface Page {
 export interface Config {
   selected_input_device: string;
   selected_output_device: string;
+  selected_monitor_device: string;
   mic_level: number;
   duck_factor: number;
   master_level: number;
+  monitor_volume: number;
   pages: Page[];
 }
 
